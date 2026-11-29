@@ -51,8 +51,8 @@ Anything not listed is not allowed and raises InvalidTransition.
 - "Approved" in the requirements and interviews = verified (approved, not live) and active (approved and visible).
 - New in this design (not in the starter): state `provisional`; actions `approve_provisionally`, `significant_edit`, `restore`.
 - Status strings and the existing actions match the starter (`app/services/lifecycle.py`).
-- The submit action is triggered automatically when a listing is created. It cannot be called through the transition endpoint. Currently anyone can call it, which resets any listing to pending.
-- The significant_edit action is triggered by the future edit endpoint when a significant field changes. Clients don't call it directly.
-- The reason field is optional in the request schema, but the service requires it for reject and approve_provisionally and returns 400 if it's missing.
-- New actions to add to `ACTIONS`: `approve_provisionally`, `significant_edit`, `restore`. New columns on `Listing`: `deactivated_by` and `feedback` (the admin's reason or feedback).
+- The submit action is triggered automatically when a listing is created. It cannot be called through the transition endpoint. The starter let anyone call it there, which reset any listing to pending (D5).
+- The significant_edit action is triggered by the edit endpoint (`PATCH /api/landlord/listings/{id}`) when a significant field changes on a verified, active or inactive listing. Clients don't call it directly. Significant fields are title, area, price, amenities, bedrooms, bathrooms, has_kitchen and description. Photos and contact details are minor.
+- The reason field is optional in the request schema, but the state classes require it for reject and approve_provisionally and return 400 if it's missing.
+- `ACTIONS` gained `approve_provisionally` and `restore`. `significant_edit` is handled by the state classes but kept out of `ACTIONS`, so the transition endpoint refuses it with 400. New columns on `Listing`: `deactivated_by`, `deactivation_reason`, `feedback` (the admin's reason or feedback) and `edited_after_rejection`.
 - Restore always returns the listing to active.

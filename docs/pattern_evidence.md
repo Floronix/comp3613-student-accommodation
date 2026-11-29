@@ -4,10 +4,10 @@
 
 A listing moves through six statuses: pending, provisional, verified, active, inactive and rejected. Each status is its own class, so the allowed actions, the roles that can perform them and the resulting status change all sit with the state that owns them. This replaces a single status-checking `if/else` chain.
 
-- **Context:** `Listing` keeps only the `status` string. `get_state()` builds the matching state object, and `transition()` hands the request to it.
-- **State:** `ListingState` is an abstract base class with an abstract `transition(action, actor_role, feedback, reason)`. It also has a shared `require_role()` helper that raises `NotPermitted`.
-- **Concrete states:** each of the six classes handles only its own valid actions and sets the next `status`.
-- **Service layer:** `services/listings.py` calls `listing.transition(...)` and saves the result. The per-action rules (who may act, what the next status is) live in the states, not the service.
+- **Context:** `Listing` keeps only the `status` string. `get_state()` builds the matching state object. `transition()` and `is_visible_to_students()` both hand the request to it. An unknown status is treated as not visible.
+- **State:** `ListingState` is an abstract base class with an abstract `transition(action, actor_role, feedback, reason)`. It also has a shared `require_role()` helper that raises `NotPermitted`, and `is_visible_to_students()`, which returns `False` by default.
+- **Concrete states:** each of the six classes handles only its own valid actions and sets the next `status`. `ActiveState` is the only one that overrides `is_visible_to_students()` to return `True`.
+- **Service layer:** `services/listings.py` calls `listing.transition(...)` and saves the result. The per-action rules (who may act, what the next status is) live in the states, not the service. Student browse, direct links, messaging and reporting all ask `listing.is_visible_to_students()`, so the state also decides what students can see.
 
 ### Where errors come from
 
@@ -25,20 +25,20 @@ A listing moves through six statuses: pending, provisional, verified, active, in
 The State pattern covers the transitions, but not all status-dependent logic:
 
 - **`edit_listing`** in `services/listings.py` still branches on `listing.status`. It sets `edited_after_rejection` when the status is `"rejected"`, and only triggers `significant_edit` when the status is `"verified"`, `"active"` or `"inactive"`.
-- **`send_message`** checks `listing.status != "active"` directly.
-- **`app/services/lifecycle.py`** holds the `ACTIONS` tuple that decides which action names are valid, and `visible_to_students()`, which checks `status == "active"`. The set of actions is therefore defined in two places: `ACTIONS` and the state classes.
+- **`app/services/lifecycle.py`** holds the `ACTIONS` tuple that decides which action names clients may send. The set of actions is therefore defined in two places: `ACTIONS` and the state classes. `significant_edit` is handled by the states but is deliberately left out of `ACTIONS`, so only `edit_listing` can trigger it.
 
-Adding a new action touches its state class and `ACTIONS`. Adding a new state touches its state class and the status-to-class map in `get_state()`, plus any of the status checks above that need to know about it.
+Adding a new client action touches its state class and `ACTIONS`. Adding a new state touches its state class and the status-to-class map in `get_state()`, plus the `edit_listing` status checks if edits should behave differently in it.
 
 ## Key Files
 
 | File | What it shows |
 |---|---|
-| `app/models/listing.py` | The Context: `get_state()` maps status to state class, and `transition()` delegates to it |
-| `app/states/listing_state.py` | The abstract State: `transition()` and `require_role()` |
+| `app/models/listing.py` | The Context: `get_state()` maps status to state class, and `transition()` and `is_visible_to_students()` delegate to it |
+| `app/states/listing_state.py` | The abstract State: `transition()`, `require_role()` and the default `is_visible_to_students()` |
 | `app/states/pending_state.py`, `provisional_state.py`, `verified_state.py`, `active_state.py`, `inactive_state.py`, `rejected_state.py` | The six concrete states, each with its own rules and transitions |
 | `app/exceptions/` | `InvalidTransition`, `NotPermitted` and `InvalidRequest` raised by the states and the service |
-| `app/services/listings.py` (`transition`, `edit_listing`) | Clients call the Context only, and `edit_listing` triggers `significant_edit` |
-| `app/services/lifecycle.py` | `ACTIONS` (valid action names) and `visible_to_students()`, which sit outside the state classes |
+| `app/services/listings.py` (`transition`, `edit_listing`, `_get_visible_listing`) | Clients call the Context only, `edit_listing` triggers `significant_edit`, and student access goes through the state's visibility check |
+| `app/services/lifecycle.py` | `ACTIONS`, the action names clients may send, which sits outside the state classes |
 | `docs/transitions.md` | The transition table the states implement |
-| `tests/test_lifecycle.py` | Tests of the transitions, including role checks |
+| `tests/test_lifecycle.py` | Tests of each transition and of visibility per state |
+| `tests/test_transition_matrix.py` | Every state × action × role combination checked against the table, plus visibility through the API |
