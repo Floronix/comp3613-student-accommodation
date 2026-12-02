@@ -2,12 +2,92 @@
 {% block title %}Admin · NestLink{% endblock %}
 
 {% block subpage_content %}
-<h1>Admin</h1>
-<p>
-  Review pending listings and verify or reject them through the API.
-</p>
-<div class="app-actions">
-  <a href="/docs">Open API docs</a>
-  <a class="secondary" href="/api/admin/listings">All listings</a>
+<div class="dashboard" data-role="admin">
+  <div class="dashboard-heading">
+    <div>
+      <p class="dashboard-kicker">Administrator dashboard</p>
+      <h1>Review accommodation</h1>
+    </div>
+  </div>
+
+  <section class="dashboard-section" aria-labelledby="admin-listings-heading">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Listings</p>
+        <h2 id="admin-listings-heading">All listings</h2>
+      </div>
+      <div class="field inline-field">
+        <label for="adminStatusFilter">Status</label>
+        <select id="adminStatusFilter" class="form-select">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="provisional">Provisional</option>
+          <option value="verified">Verified</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+    </div>
+    <div id="adminListings" class="listing-grid" aria-live="polite">
+      <div class="loading-state">Loading listings…</div>
+    </div>
+  </section>
+
+  <section class="dashboard-section" aria-labelledby="reports-heading">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Safety</p>
+        <h2 id="reports-heading">Student reports</h2>
+      </div>
+    </div>
+    <div id="adminReports" class="report-list" aria-live="polite">
+      <div class="loading-state">Loading reports…</div>
+    </div>
+  </section>
 </div>
+
+{% endblock %}
+
+{% block app_modals %}
+<div id="listingModal" class="modal fade" tabindex="-1" aria-labelledby="listingModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="listingModalTitle">Listing details</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div id="listingModalBody" class="modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<div id="actionModal" class="modal fade" tabindex="-1" aria-labelledby="actionModalTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="actionModalTitle">Confirm action</h2>
+        <button type="button" class="btn-close" data-action-cancel aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="actionForm">
+          <p id="actionModalMessage"></p>
+          <div id="actionReasonField" class="field action-reason-field">
+            <label id="actionReasonLabel" for="actionReason">Reason</label>
+            <textarea id="actionReason" class="form-control" rows="4"></textarea>
+          </div>
+          <p id="actionModalError" class="action-modal-error" role="alert" hidden></p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline-secondary" data-action-cancel>Cancel</button>
+            <button id="actionConfirm" class="btn btn-primary" type="submit">Continue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block subpage_scripts %}
+<script src="{{ url_for('static', path='js/app.js') }}?v=interaction-fix-4"></script>
 {% endblock %}

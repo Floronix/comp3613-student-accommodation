@@ -86,7 +86,7 @@ def seed(*, reset: bool = False) -> None:
                     amenities="wifi,parking",
                     contact_phone="555-0100",
                     contact_email="landlord@example.com",
-                    photos="photo1.jpg",
+                    photos="",
                     status="active",
                     created_at="2099-01-01T10:00:00+00:00",
                 ),

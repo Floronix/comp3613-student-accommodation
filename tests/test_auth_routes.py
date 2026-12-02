@@ -101,3 +101,70 @@ def test_transition_rejects_non_integer_listing_id(client, admin):
     )
 
     assert response.status_code == 422
+
+
+def test_api_accepts_authenticated_cookie_without_x_user_id(client):
+    login = client.post(
+        "/login",
+        data={"username": "student", "password": "stud-dev"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+
+    response = client.get("/api/student/listings")
+
+    assert response.status_code == 200
+    assert "listings" in response.json()
+
+
+def test_cookie_identity_takes_precedence_over_x_user_id(client):
+    login = client.post(
+        "/login",
+        data={"username": "student", "password": "stud-dev"},
+        follow_redirects=False,
+    )
+    assert login.status_code == 303
+
+    response = client.get(
+        "/api/admin/listings",
+        headers={"X-User-Id": "1"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "admin only"
+
+
+def test_invalid_cookie_does_not_fallback_to_x_user_id(client):
+    client.cookies.set("access_token", "invalid-token")
+
+    response = client.get(
+        "/api/student/listings",
+        headers={"X-User-Id": "2"},
+    )
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("username", "password", "path", "modal_id"),
+    [
+        ("student", "stud-dev", "/app", "listingModal"),
+        ("landlord", "land-dev", "/app", "listingFormModal"),
+        ("admin", "admin-dev", "/admin", "listingModal"),
+    ],
+)
+def test_dashboard_dialogs_render_outside_animated_main(
+    client, username, password, path, modal_id
+):
+    login_response = client.post(
+        "/login",
+        data={"username": username, "password": password},
+        follow_redirects=False,
+    )
+    assert login_response.status_code == 303
+
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert f'id="{modal_id}"' in response.text
+    assert response.text.index("</main>") < response.text.index(f'id="{modal_id}"')
