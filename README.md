@@ -2,6 +2,7 @@
 
 ## Project Overview
 *   **Scenario:** Student Accommodation
+*   **Deployed app:** https://the-vega-project-student-accommodation.onrender.com/ (API docs at [`/docs`](https://the-vega-project-student-accommodation.onrender.com/docs))
   
 ## Team Roster
 | Name | GitHub Username |
