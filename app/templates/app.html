@@ -5,10 +5,27 @@
 <div class="dashboard" data-role="{{ user.role }}">
   <div class="dashboard-heading">
     <div>
-      <p class="dashboard-kicker">{{ "Student dashboard" if user.role == "student" else "Landlord dashboard" }}</p>
-      <h1>{{ "Find your next place" if user.role == "student" else "Manage your properties" }}</h1>
+      {% if user.role == "student" %}
+      <p class="dashboard-kicker">Student dashboard</p>
+      <h1>Find your next place</h1>
+      {% elif user.role == "landlord" %}
+      <p class="dashboard-kicker">Landlord dashboard</p>
+      <h1>Manage your properties</h1>
+      {% else %}
+      <p class="dashboard-kicker">Your account</p>
+      <h1>Welcome to NestLink</h1>
+      {% endif %}
     </div>
   </div>
+
+  {% if user.role not in ("student", "landlord") %}
+  <section class="dashboard-section">
+    <div class="empty-state">
+      <h3>Nothing to show yet</h3>
+      <p>This account isn't registered as a student or landlord, so there's no dashboard for it yet.</p>
+    </div>
+  </section>
+  {% endif %}
 
   {% if user.role == "student" %}
   <section class="dashboard-section" aria-labelledby="browse-heading">
@@ -187,5 +204,5 @@
 {% endblock %}
 
 {% block subpage_scripts %}
-<script src="{{ url_for('static', path='js/app.js') }}?v=interaction-fix-4"></script>
+<script src="{{ url_for('static', path='js/app.js') }}?v=interaction-fix-5"></script>
 {% endblock %}

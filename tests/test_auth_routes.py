@@ -168,3 +168,35 @@ def test_dashboard_dialogs_render_outside_animated_main(
     assert response.status_code == 200
     assert f'id="{modal_id}"' in response.text
     assert response.text.index("</main>") < response.text.index(f'id="{modal_id}"')
+
+
+def test_dashboard_for_user_without_student_or_landlord_role(client):
+    client.post(
+        "/register",
+        data={"username": "newbie", "email": "newbie@example.com", "password": "pass-dev"},
+        follow_redirects=False,
+    )
+    client.post(
+        "/login",
+        data={"username": "newbie", "password": "pass-dev"},
+        follow_redirects=False,
+    )
+
+    response = client.get("/app")
+
+    assert response.status_code == 200
+    assert "Landlord dashboard" not in response.text
+    assert "Nothing to show yet" in response.text
+
+
+def test_admin_visiting_user_dashboard_is_sent_to_admin_dashboard(client):
+    client.post(
+        "/login",
+        data={"username": "admin", "password": "admin-dev"},
+        follow_redirects=False,
+    )
+
+    response = client.get("/app", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"].endswith("/admin")

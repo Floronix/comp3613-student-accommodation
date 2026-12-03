@@ -93,18 +93,17 @@ def current_actor(x_user_id: str | None = Header(default=None)) -> Actor:
     return actor
 
 
-async def session_actor(
+def session_actor(
     request: Request,
     db: SessionDep,
     x_user_id: str | None = Header(default=None),
 ) -> Actor:
-    """Resolve API identity from the website JWT cookie, with header fallback."""
+    """Resolve API identity from the website JWT cookie, with header fallback.
+
+    Sync so FastAPI runs the DB lookups in its threadpool, off the event loop.
+    """
     if request.cookies.get("access_token") is not None:
-        user = await get_current_user(request, db)
-        actor = public_user(user)
-        if actor is None:
-            raise HTTPException(status_code=401, detail="Could not validate credentials")
-        return actor
+        return public_user(get_current_user(request, db))
 
     return current_actor(x_user_id)
 

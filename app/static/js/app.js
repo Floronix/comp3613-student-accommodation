@@ -2,6 +2,7 @@ const dashboard = document.querySelector(".dashboard");
 const role = dashboard?.dataset.role;
 let landlordListingsById = new Map();
 let adminListingsById = new Map();
+let listingFormSnapshot = null;
 const pendingForms = new WeakSet();
 const requestTimeoutMs = 15000;
 const loadVersions = new Map();
@@ -446,6 +447,8 @@ function openListingForm(listing = null) {
     }
     document.querySelector("#listingKitchen").value = String(Boolean(listing.has_kitchen));
   }
+  // Raw field values as loaded, so an edit only sends what the user changed.
+  listingFormSnapshot = listing ? new FormData(document.querySelector("#listingForm")) : null;
   showModal(document.querySelector("#listingFormModal"));
 }
 
@@ -745,6 +748,19 @@ document.addEventListener("submit", async (event) => {
         has_kitchen: form.querySelector("#listingKitchen").value === "true",
         description: form.querySelector("#listingDescription").value.trim(),
       };
+      if (id && listingFormSnapshot) {
+        // Untouched fields stay out of the PATCH: re-sending them (trimmed)
+        // can look like a significant edit and send the listing back to review.
+        const current = new FormData(form);
+        for (const key of Object.keys(payload)) {
+          if (current.get(key) === listingFormSnapshot.get(key)) delete payload[key];
+        }
+        if (!Object.keys(payload).length) {
+          await hideModal(document.querySelector("#listingFormModal"));
+          showToast("No changes", "There was nothing to save.");
+          return;
+        }
+      }
       await api(id ? `/api/landlord/listings/${id}` : "/api/landlord/listings", {
         method: id ? "PATCH" : "POST",
         body: JSON.stringify(payload),
