@@ -14,7 +14,7 @@ async def index_view(
 ):
     app_home = request.url_for("login_view")
     if user_logged_in:
-        user = await get_current_user(request, db)
+        user = get_current_user(request, db)
         if await is_admin(user):
             app_home = request.url_for("admin_home_view")
         else:

@@ -12,6 +12,8 @@ async def user_home_view(
     user: AuthDep,
     db:SessionDep
 ):
+    if user.role == "admin":
+        return RedirectResponse(request.url_for("admin_home_view"), status_code=status.HTTP_303_SEE_OTHER)
     return templates.TemplateResponse(
         request=request, 
         name="app.html",

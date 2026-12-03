@@ -2,13 +2,207 @@
 {% block title %}Home · NestLink{% endblock %}
 
 {% block subpage_content %}
-<h1>Housing home</h1>
-<p>
-  Browse verified listings, message landlords, and map each API route to a stakeholder need.
-  Seeded listings and accounts are ready after <code>python manage.py init</code>.
-</p>
-<div class="app-actions">
-  <a href="/docs">Open API docs</a>
-  <a class="secondary" href="/api/student/listings">Student listings</a>
+<div class="dashboard" data-role="{{ user.role }}">
+  <div class="dashboard-heading">
+    <div>
+      {% if user.role == "student" %}
+      <p class="dashboard-kicker">Student dashboard</p>
+      <h1>Find your next place</h1>
+      {% elif user.role == "landlord" %}
+      <p class="dashboard-kicker">Landlord dashboard</p>
+      <h1>Manage your properties</h1>
+      {% else %}
+      <p class="dashboard-kicker">Your account</p>
+      <h1>Welcome to NestLink</h1>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if user.role not in ("student", "landlord") %}
+  <section class="dashboard-section">
+    <div class="empty-state">
+      <h3>Nothing to show yet</h3>
+      <p>This account isn't registered as a student or landlord, so there's no dashboard for it yet.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if user.role == "student" %}
+  <section class="dashboard-section" aria-labelledby="browse-heading">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Accommodation</p>
+        <h2 id="browse-heading">Browse listings</h2>
+      </div>
+    </div>
+    <form id="studentFilters" class="filter-bar" role="search">
+      <div class="field">
+        <label for="filterArea">Area</label>
+        <select id="filterArea" name="area" class="form-select">
+          <option value="">All areas</option>
+          <option value="st_augustine">St. Augustine</option>
+          <option value="mount_hope">Mount Hope</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filterPrice">Maximum monthly price</label>
+        <input id="filterPrice" name="max_price" class="form-control" type="number" min="1" placeholder="e.g. 4000">
+      </div>
+      <div class="field">
+        <label for="filterAmenity">Amenity</label>
+        <input id="filterAmenity" name="amenity" class="form-control" type="text" placeholder="e.g. wifi">
+      </div>
+      <button class="btn btn-primary" type="submit">Apply filters</button>
+      <button id="clearStudentFilters" class="btn btn-outline-secondary" type="button">Clear</button>
+    </form>
+    <div id="studentListings" class="listing-grid" aria-live="polite">
+      <div class="loading-state">Loading listings…</div>
+    </div>
+  </section>
+
+  <section class="dashboard-section" aria-labelledby="messages-heading">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Communication</p>
+        <h2 id="messages-heading">My messages</h2>
+      </div>
+      <button id="refreshStudentMessages" class="btn btn-outline-secondary" type="button">Refresh</button>
+    </div>
+    <div id="studentMessages" class="message-list" aria-live="polite">
+      <div class="loading-state">Loading messages…</div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if user.role == "landlord" %}
+  <section class="dashboard-section" aria-labelledby="landlord-listings-heading">
+    <div class="section-heading">
+      <div>
+        <p class="section-kicker">Properties</p>
+        <h2 id="landlord-listings-heading">My listings</h2>
+      </div>
+      <button id="openListingForm" class="btn btn-primary" type="button">Add listing</button>
+    </div>
+    <div id="landlordListings" class="listing-grid" aria-live="polite">
+      <div class="loading-state">Loading listings…</div>
+    </div>
+  </section>
+  {% endif %}
 </div>
+
+{% endblock %}
+
+{% block app_modals %}
+<div id="listingModal" class="modal fade" tabindex="-1" aria-labelledby="listingModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="listingModalTitle">Listing details</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div id="listingModalBody" class="modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<div id="listingFormModal" class="modal fade" tabindex="-1" aria-labelledby="listingFormTitle" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="listingFormTitle">Add listing</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="listingForm">
+          <input id="listingId" type="hidden">
+          <div class="form-grid">
+            <div class="field">
+              <label for="listingTitle">Title</label>
+              <input id="listingTitle" name="title" class="form-control" required>
+            </div>
+            <div class="field">
+              <label for="listingArea">Area</label>
+              <select id="listingArea" name="area" class="form-select" required>
+                <option value="st_augustine">St. Augustine</option>
+                <option value="mount_hope">Mount Hope</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="listingPrice">Monthly price</label>
+              <input id="listingPrice" name="price" class="form-control" type="number" min="1" required>
+            </div>
+            <div class="field">
+              <label for="listingBedrooms">Bedrooms</label>
+              <input id="listingBedrooms" name="bedrooms" class="form-control" type="number" min="0" value="0">
+            </div>
+            <div class="field">
+              <label for="listingBathrooms">Bathrooms</label>
+              <input id="listingBathrooms" name="bathrooms" class="form-control" type="number" min="0" value="0">
+            </div>
+            <div class="field">
+              <label for="listingKitchen">Kitchen</label>
+              <select id="listingKitchen" name="has_kitchen" class="form-select">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="field field-wide">
+              <label for="listingAmenities">Amenities</label>
+              <input id="listingAmenities" name="amenities" class="form-control" placeholder="wifi, parking, security" required>
+            </div>
+            <div class="field">
+              <label for="listingPhone">Contact phone</label>
+              <input id="listingPhone" name="contact_phone" class="form-control" required>
+            </div>
+            <div class="field">
+              <label for="listingEmail">Contact email</label>
+              <input id="listingEmail" name="contact_email" class="form-control" type="email" required>
+            </div>
+            <div class="field field-wide">
+              <label for="listingPhotos">Photo URLs</label>
+              <input id="listingPhotos" name="photos" class="form-control" placeholder="Comma-separated image URLs">
+            </div>
+            <div class="field field-wide">
+              <label for="listingDescription">Description</label>
+              <textarea id="listingDescription" name="description" class="form-control" rows="4"></textarea>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save listing</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="actionModal" class="modal fade" tabindex="-1" aria-labelledby="actionModalTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="actionModalTitle">Confirm action</h2>
+        <button type="button" class="btn-close" data-action-cancel aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form id="actionForm">
+          <p id="actionModalMessage"></p>
+          <div id="actionReasonField" class="field action-reason-field">
+            <label id="actionReasonLabel" for="actionReason">Reason</label>
+            <textarea id="actionReason" class="form-control" rows="4"></textarea>
+          </div>
+          <p id="actionModalError" class="action-modal-error" role="alert" hidden></p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline-secondary" data-action-cancel>Cancel</button>
+            <button id="actionConfirm" class="btn btn-primary" type="submit">Continue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block subpage_scripts %}
+<script src="{{ url_for('static', path='js/app.js') }}?v=interaction-fix-5"></script>
 {% endblock %}

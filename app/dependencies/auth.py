@@ -7,7 +7,9 @@ from app.models.user import User
 from app.dependencies.session import SessionDep
 from app.repositories.user import UserRepository
 
-async def get_current_user(request:Request, db:SessionDep)->User:
+# Sync on purpose: FastAPI runs sync dependencies in its threadpool, so the
+# user lookup doesn't block the event loop.
+def get_current_user(request:Request, db:SessionDep)->User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -31,9 +33,9 @@ async def get_current_user(request:Request, db:SessionDep)->User:
         raise credentials_exception
     return user
 
-async def is_logged_in(request: Request, db:SessionDep):
+def is_logged_in(request: Request, db:SessionDep):
     try:
-        await get_current_user(request, db)
+        get_current_user(request, db)
         return True
     except Exception:
         return False
