@@ -227,7 +227,7 @@ def test_rejected_listing_can_be_resubmitted_after_edit():
     listing.transition("resubmit", "landlord")
 
     assert listing.status == "pending"
-    assert listing.feedback is None
+    assert listing.feedback == "Incorrect information"
     assert listing.deactivated_by is None
     assert listing.edited_after_rejection is False
 
