@@ -14,8 +14,8 @@ class RejectedState(ListingState):
                     "A rejected listing must be edited before it can be resubmitted"
                 )
 
+            # The rejection reason is kept so the admin re-reviews against it.
             self.listing.status = "pending"
-            self.listing.feedback = None
             self.listing.deactivated_by = None
             self.listing.deactivation_reason = None
             self.listing.edited_after_rejection = False
