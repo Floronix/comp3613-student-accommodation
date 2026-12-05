@@ -684,6 +684,12 @@ a {
   font-size: 1.05rem;
 }
 
+/* .app-main p caps width at 40rem; auto margins center it in wider boxes. */
+.empty-state p,
+.error-state p {
+  margin: 0 auto;
+}
+
 .error-state {
   border-color: #b4443f;
 }

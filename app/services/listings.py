@@ -31,6 +31,22 @@ def _parse_amenities(raw: str) -> list[str]:
     return [a.strip().lower() for a in (raw or "").split(",") if a.strip()]
 
 
+def _validate_fields(fields: dict[str, Any]) -> None:
+    """Field rules shared by submit and edit; checks only the fields given."""
+    if "area" in fields and fields["area"] not in ALLOWED_AREAS:
+        raise InvalidRequest("invalid accommodation area")
+
+    if "price" in fields and fields["price"] <= 0:
+        raise InvalidRequest("price must be positive")
+
+    if "amenities" in fields and not _parse_amenities(fields["amenities"]):
+        raise InvalidRequest("amenities are required")
+
+    for field in ("bedrooms", "bathrooms"):
+        if field in fields and fields[field] < 0:
+            raise InvalidRequest(f"{field} cannot be negative")
+
+
 def _require_role(actor: dict[str, Any], error: str, *roles: str) -> None:
     if actor["role"] not in roles:
         raise NotPermitted(error)
@@ -72,20 +88,15 @@ def submit_listing(
 ) -> dict[str, Any]:
     _require_role(actor, "landlords only", "landlord")
 
-    if area not in ALLOWED_AREAS:
-        raise InvalidRequest("invalid accommodation area")
-
-    if price <= 0:
-        raise InvalidRequest("price must be positive")
-
-    if not amenities.strip():
-        raise InvalidRequest("amenities are required")
-
-    if bedrooms < 0:
-        raise InvalidRequest("bedrooms cannot be negative")
-
-    if bathrooms < 0:
-        raise InvalidRequest("bathrooms cannot be negative")
+    _validate_fields(
+        {
+            "area": area,
+            "price": price,
+            "amenities": amenities,
+            "bedrooms": bedrooms,
+            "bathrooms": bathrooms,
+        }
+    )
 
     with Session(engine) as session:
         listing = ListingRepository(session).save(
@@ -175,15 +186,7 @@ def edit_listing(
     if not updates:
         raise InvalidRequest("no valid changes provided")
 
-    if "area" in updates and updates["area"] not in ALLOWED_AREAS:
-        raise InvalidRequest("invalid accommodation area")
-
-    if "price" in updates and updates["price"] <= 0:
-        raise InvalidRequest("price must be positive")
-
-    for field in ("bedrooms", "bathrooms"):
-        if field in updates and updates[field] < 0:
-            raise InvalidRequest(f"{field} cannot be negative")
+    _validate_fields(updates)
 
     significant_fields = {
         "title",
