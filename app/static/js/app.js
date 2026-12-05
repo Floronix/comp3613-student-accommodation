@@ -219,7 +219,7 @@ function listingCard(listing, actions = "") {
     : `<div class="listing-photo-placeholder" aria-label="No property photo available"><span>${escapeHtml(formatArea(listing.area))}</span></div>`;
 
   return `
-    <article class="listing-card">
+    <article class="listing-card" id="listing-${Number(listing.id)}">
       <div class="listing-photo">${photo}</div>
       <div class="listing-card-body">
         <div class="listing-card-heading">
@@ -546,6 +546,7 @@ async function loadAdminReports() {
         <div class="report-meta">
           <span>Student #${report.student_id}</span>
           <time>${escapeHtml(report.created_at)}</time>
+          <button class="btn btn-sm btn-outline-primary mt-2" type="button" data-action="go-to-listing" data-id="${Number(report.listing_id)}">Go to listing</button>
         </div>
       </article>`).join("");
   } catch (error) {
@@ -672,6 +673,22 @@ document.addEventListener("click", async (event) => {
       const listing = adminListingsById.get(id);
       if (listing) openListingModal(listing);
       else throw new Error("This listing could not be found. Refresh and try again.");
+    }
+    if (action === "go-to-listing") {
+      let card = document.querySelector(`#listing-${id}`);
+      if (!card) {
+        // The status filter (or a stale grid) can hide it: show every listing.
+        document.querySelector("#adminStatusFilter").value = "";
+        await loadAdminListings();
+        card = document.querySelector(`#listing-${id}`);
+      }
+      if (!card) throw new Error("This listing could not be found. Refresh and try again.");
+      card.scrollIntoView({ block: "center" });
+      card.tabIndex = -1;
+      card.focus({ preventScroll: true });
+      card.classList.remove("is-highlighted");
+      void card.offsetWidth; // restart the highlight animation on repeat clicks
+      card.classList.add("is-highlighted");
     }
   }).catch((error) => {
     showToast("Action failed", error.message || "Please try again.", "danger");
