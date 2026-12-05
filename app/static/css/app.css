@@ -762,6 +762,15 @@ a {
   font-size: 0.78rem;
 }
 
+.listing-card.is-highlighted {
+  animation: listing-highlight 2.4s ease-out;
+}
+
+@keyframes listing-highlight {
+  0%, 50% { outline: 3px solid var(--brand-accent); outline-offset: 2px; }
+  100% { outline: 3px solid transparent; outline-offset: 2px; }
+}
+
 .listing-gallery {
   height: 280px;
   overflow: hidden;
