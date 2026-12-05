@@ -85,13 +85,14 @@ for error_class in ERROR_STATUS:
 
 
 @app.exception_handler(status.HTTP_401_UNAUTHORIZED)
+@app.exception_handler(status.HTTP_403_FORBIDDEN)
 async def unauthorized_redirect_handler(request: Request, exc: HTTPException):
     if request.url.path.startswith("/api"):
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
     return templates.TemplateResponse(
         request=request,
-        name="401.html",
-        status_code=status.HTTP_401_UNAUTHORIZED,
+        name=f"{exc.status_code}.html",
+        status_code=exc.status_code,
     )
 
 

@@ -200,3 +200,17 @@ def test_admin_visiting_user_dashboard_is_sent_to_admin_dashboard(client):
 
     assert response.status_code == 303
     assert response.headers["location"].endswith("/admin")
+
+
+def test_student_visiting_admin_page_gets_access_denied_page(client):
+    client.post(
+        "/login",
+        data={"username": "student", "password": "stud-dev"},
+        follow_redirects=False,
+    )
+
+    response = client.get("/admin")
+
+    assert response.status_code == 403
+    assert "permission to view this page" in response.text
+    assert 'href="http://testserver/app"' in response.text
