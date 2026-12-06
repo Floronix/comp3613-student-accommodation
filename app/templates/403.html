@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Access denied · NestLink{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="pane-grid pane-grid--main" aria-hidden="true"></div>
+  <div class="auth-panel">
+    <div class="brand-wordmark">NestLink</div>
+    <p class="auth-tagline">You don't have permission to view this page.</p>
+    <div class="d-grid">
+      <a class="btn btn-primary btn-lg" href="{{ url_for('user_home_view') }}">Back to your dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
