@@ -25,6 +25,12 @@ class ProvisionalState(ListingState):
             self.listing.edited_after_rejection = False
             return
 
+        if action == "revise":
+            # Feedback is kept so the admin re-reviews against it.
+            self.require_role(actor_role, {"landlord"})
+            self.listing.status = "pending"
+            return
+
         raise InvalidTransition(
             f"Cannot perform '{action}' while listing is provisional"
         )

@@ -1,4 +1,5 @@
 import jwt
+import pytest
 
 from sqlmodel import Session, select
 
@@ -386,6 +387,25 @@ def test_landlord_cannot_edit_listing_to_zero_price(
     assert response.status_code == 400
     assert response.json()["detail"] == "price must be positive"
 
+@pytest.mark.parametrize("amenities", ["", "   ", " , ,"])
+def test_landlord_cannot_edit_listing_to_empty_amenities(
+    client, landlord, amenities
+):
+    listing = create_test_listing(client, landlord)
+
+    response = client.patch(
+        f"/api/landlord/listings/{listing['id']}",
+        headers=landlord,
+        json={"amenities": amenities},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "amenities are required"
+
+    mine = client.get("/api/landlord/listings", headers=landlord).json()["listings"]
+    saved = next(row for row in mine if row["id"] == listing["id"])
+    assert saved["amenities"] == listing["amenities"]
+
 def test_landlord_cannot_edit_listing_with_negative_bedrooms(
     client, landlord
 ):
@@ -475,6 +495,27 @@ def test_significant_edit_returns_active_listing_to_pending(
         "Updated Student Apartment"
     )
     assert response.json()["listing"]["status"] == "pending"
+
+def test_edit_returns_provisional_listing_to_pending_with_feedback(
+    client, landlord, admin
+):
+    listing_id = create_test_listing(client, landlord)["id"]
+    client.post(
+        f"/api/listings/{listing_id}/transition",
+        headers=admin,
+        json={"action": "approve_provisionally", "reason": "Add bathroom photos"},
+    )
+
+    # Even a minor field (photos) may be what the feedback asked for.
+    response = client.patch(
+        f"/api/landlord/listings/{listing_id}",
+        headers=landlord,
+        json={"photos": "https://example.com/bathroom.jpg"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["listing"]["status"] == "pending"
+    assert response.json()["listing"]["feedback"] == "Add bathroom photos"
 
 def test_minor_edit_keeps_active_listing_active(
     client, landlord, admin

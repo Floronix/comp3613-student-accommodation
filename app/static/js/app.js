@@ -234,7 +234,7 @@ function listingCard(listing, actions = "") {
           ${listing.has_kitchen ? "<span>Kitchen</span>" : ""}
         </div>
         ${amenities.length ? `<div class="amenity-list">${amenities.map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div>` : ""}
-        ${listing.feedback ? `<p class="listing-feedback"><strong>Feedback:</strong> ${escapeHtml(listing.feedback)}</p>` : ""}
+        ${listing.feedback ? `<p class="listing-feedback"><strong>${feedbackLabel(listing)}:</strong> ${escapeHtml(listing.feedback)}</p>` : ""}
         ${listing.deactivated_by ? `<p class="listing-feedback"><strong>Deactivated by ${escapeHtml(listing.deactivated_by)}:</strong> ${escapeHtml(listing.deactivation_reason || "No reason provided")}</p>` : ""}
         ${actions}
       </div>
@@ -255,6 +255,12 @@ function errorState(container, error) {
   if (container) {
     container.innerHTML = `<div class="error-state"><h3>Unable to load</h3><p>${escapeHtml(error.message)}</p></div>`;
   }
+}
+
+// Feedback on a pending listing is from an earlier review: a provisional
+// approval the landlord revised, or a rejection they resubmitted.
+function feedbackLabel(listing) {
+  return listing.status === "pending" ? "Previous feedback" : "Feedback";
 }
 
 function openListingModal(listing) {
@@ -280,6 +286,7 @@ function openListingModal(listing) {
       <span>${listing.has_kitchen ? "Kitchen" : "No kitchen listed"}</span>
     </div>
     ${listing.description ? `<p class="listing-description">${escapeHtml(listing.description)}</p>` : ""}
+    ${listing.feedback ? `<div class="detail-block"><h4>${feedbackLabel(listing)}</h4><p class="listing-description">${escapeHtml(listing.feedback)}</p></div>` : ""}
     ${listing.amenities ? `<div class="detail-block"><h4>Amenities</h4><div class="amenity-list">${String(listing.amenities).split(",").map((item) => item.trim()).filter(Boolean).map((item) => `<span>${escapeHtml(item)}</span>`).join("")}</div></div>` : ""}
     ${role === "student" ? `
       <div class="detail-actions">
