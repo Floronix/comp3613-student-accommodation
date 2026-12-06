@@ -496,6 +496,27 @@ def test_significant_edit_returns_active_listing_to_pending(
     )
     assert response.json()["listing"]["status"] == "pending"
 
+def test_edit_returns_provisional_listing_to_pending_with_feedback(
+    client, landlord, admin
+):
+    listing_id = create_test_listing(client, landlord)["id"]
+    client.post(
+        f"/api/listings/{listing_id}/transition",
+        headers=admin,
+        json={"action": "approve_provisionally", "reason": "Add bathroom photos"},
+    )
+
+    # Even a minor field (photos) may be what the feedback asked for.
+    response = client.patch(
+        f"/api/landlord/listings/{listing_id}",
+        headers=landlord,
+        json={"photos": "https://example.com/bathroom.jpg"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["listing"]["status"] == "pending"
+    assert response.json()["listing"]["feedback"] == "Add bathroom photos"
+
 def test_minor_edit_keeps_active_listing_active(
     client, landlord, admin
 ):

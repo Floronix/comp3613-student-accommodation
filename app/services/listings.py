@@ -226,6 +226,11 @@ def edit_listing(
                 actor_role="landlord",
             )
 
+        # Any change to a provisional listing is the landlord addressing
+        # the admin's feedback, so it goes back for review.
+        if changed_fields and listing.status == "provisional":
+            listing.transition(action="revise", actor_role="landlord")
+
         for field, value in updates.items():
             setattr(listing, field, value)
 
