@@ -13,19 +13,21 @@ ACTIONS = [
     "activate",
     "deactivate",
     "significant_edit",
+    "revise",
     "restore",
     "resubmit",
 ]
 ROLES = ["admin", "landlord", "student"]
 
 # (state, action, role) -> resulting status. Mirrors docs/transitions.md.
-# 14 table rows; "deactivate" is allowed for landlord or admin, giving 16 entries.
+# 15 table rows; "deactivate" is allowed for landlord or admin, giving 17 entries.
 ALLOWED = {
     ("pending", "approve_provisionally", "admin"): "provisional",
     ("pending", "verify", "admin"): "verified",
     ("pending", "reject", "admin"): "rejected",
     ("provisional", "verify", "admin"): "verified",
     ("provisional", "reject", "admin"): "rejected",
+    ("provisional", "revise", "landlord"): "pending",
     ("verified", "activate", "landlord"): "active",
     ("verified", "deactivate", "landlord"): "inactive",
     ("verified", "deactivate", "admin"): "inactive",
@@ -65,7 +67,7 @@ def prepared(status, action):
 
 
 def test_matrix_has_expected_number_of_allowed_transitions():
-    assert len(ALLOWED) == 16
+    assert len(ALLOWED) == 17
 
 
 @pytest.mark.parametrize(
